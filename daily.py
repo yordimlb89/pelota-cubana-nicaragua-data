@@ -70,7 +70,11 @@ def run():
     if day.isoformat()<'2026-12-03':continue
     page.get_by_role('spinbutton').first.click()
     button=page.get_by_role('button',name=f'{day.strftime("%B")} {day.day}, {day.year}',exact=True)
-    if button.count()!=1 or not button.is_enabled():
+    if button.count()==0:
+     # Last seven days can cross one month boundary; use the visible calendar controls.
+     page.get_by_role('button',name='›' if day.month==today.month else '‹',exact=True).click()
+    if button.count()!=1:raise ValueError('Calendar date unavailable '+day.isoformat())
+    if not button.is_enabled():
      page.get_by_role('spinbutton').first.press('Escape');continue
     button.click();page.wait_for_timeout(300)
     links=page.locator('a[href*="/box-score/"]').evaluate_all('(links)=>links.map(a=>({url:a.href,text:a.innerText}))')
