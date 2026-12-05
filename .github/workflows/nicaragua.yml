@@ -5,6 +5,7 @@ on:
       - '.github/workflows/nicaragua.yml'
       - 'update.py'
       - 'daily.py'
+      - 'registry.json'
   schedule:
     - cron: '17 1,7,13,19 * * *'
   workflow_dispatch:
@@ -26,14 +27,18 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - name: Consultar y validar APBN
         run: python update.py
+      - name: Consultar jornadas y boxscores
+        if: always()
+        run: python daily.py
       - name: Guardar datos y estado, incluso si la fuente falla
         if: always()
         run: |
           git config user.name 'Pelota Cubana Nicaragua'
           git config user.email 'nicaragua-bot@users.noreply.github.com'
-          git add data.json source.json status.json
+          git add data.json source.json status.json daily.json
           if [ -f schedule-source.html ]; then git add schedule-source.html; fi
           if ! git diff --cached --quiet; then
             git commit -m 'Actualizar estadísticas APBN y estado de consulta'
             git push
           fi
+
