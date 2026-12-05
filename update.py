@@ -47,6 +47,13 @@ def run():
     source=trial;verified.append(season['season'])
     target=next(s for s in source['seasons'] if s['season']==season['season']);target['checkedAt']=STAMP;target['status']='available'
    except Exception as e:errors.append({'season':season['season'],'message':str(e)[:400]})
+  # Preserve the official schedule document for the daily-boxscore adapter.
+  try:
+   season=source['seasons'][-1];url=season['url'].rsplit('/stats',1)[0]+'/schedule-and-results'
+   response=page.goto(url,wait_until='networkidle',timeout=60000)
+   if not response or response.status>=400:raise ValueError('Schedule HTTP '+str(response.status if response else None))
+   (ROOT/'schedule-source.html').write_text(page.content())
+  except Exception as e:print('Schedule capture pending:',str(e)[:250])
   browser.close()
  source['updateStatus']={'mode':'github-actions','lastAttemptAt':STAMP,'lastSuccessAt':STAMP if verified else original.get('updateStatus',{}).get('lastSuccessAt'),'verifiedSeasons':verified,'waitingSeasons':waiting,'errors':errors,'partial':bool(errors),'message':'Actualización parcial; se conservan las últimas tablas verificadas.' if errors else 'Consulta oficial completada. Las temporadas aún no iniciadas esperan su fecha de comienzo.'}
  data=compile_data(source)
