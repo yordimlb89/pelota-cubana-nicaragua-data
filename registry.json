@@ -141,7 +141,8 @@
     "id": "lazaro-alonso",
     "name": "Lázaro Alonso",
     "aliases": [
-      "ALONSO CABRERA Lazaro Alejandro"
+      "ALONSO CABRERA Lazaro Alejandro",
+      "ALONSO Lazaro"
     ],
     "reviewedAt": "2026-10-09",
     "identitySources": [
@@ -755,6 +756,132 @@
       {
         "url": "https://pelotacubanausa.com/yasiel-gonzalez-raymond-figueredo-nicaragua/",
         "fact": "Anunciado para 2026–2027; sin participación estadística todavía"
+      }
+    ]
+  },
+  {
+    "id": "roel-santos",
+    "name": "Roel Santos",
+    "aliases": [
+      "SANTOS Roel"
+    ],
+    "reviewedAt": "2026-12-05",
+    "identitySources": [
+      {
+        "url": "https://pelotacubanausa.com/la-profesional-cubanos-nicaragua/",
+        "fact": "Identidad y equipo de la nómina 2026–2027; alias cotejado con planillas APBN."
+      }
+    ]
+  },
+  {
+    "id": "andrys-perez",
+    "name": "Andrys Pérez",
+    "aliases": [
+      "PEREZ Andrys"
+    ],
+    "reviewedAt": "2026-12-05",
+    "identitySources": [
+      {
+        "url": "https://pelotacubanausa.com/la-profesional-cubanos-nicaragua/",
+        "fact": "Identidad y equipo de la nómina 2026–2027; alias cotejado con planillas APBN."
+      }
+    ]
+  },
+  {
+    "id": "yulieski-remon",
+    "name": "Yulieski Remón",
+    "aliases": [
+      "REMON Yulieski"
+    ],
+    "reviewedAt": "2026-12-05",
+    "identitySources": [
+      {
+        "url": "https://pelotacubanausa.com/la-profesional-cubanos-nicaragua/",
+        "fact": "Identidad y equipo de la nómina 2026–2027; alias cotejado con planillas APBN."
+      }
+    ]
+  },
+  {
+    "id": "jairo-pomares",
+    "name": "Jairo Pomares",
+    "aliases": [
+      "POMARES Jairo"
+    ],
+    "reviewedAt": "2026-12-05",
+    "identitySources": [
+      {
+        "url": "https://pelotacubanausa.com/la-profesional-cubanos-nicaragua/",
+        "fact": "Identidad y equipo de la nómina 2026–2027; alias cotejado con planillas APBN."
+      }
+    ]
+  },
+  {
+    "id": "juan-carlos-negret",
+    "name": "Juan Carlos Negret",
+    "aliases": [
+      "NEGRET Juan C."
+    ],
+    "reviewedAt": "2026-12-05",
+    "identitySources": [
+      {
+        "url": "https://pelotacubanausa.com/la-profesional-cubanos-nicaragua/",
+        "fact": "Identidad y equipo de la nómina 2026–2027; alias cotejado con planillas APBN."
+      }
+    ]
+  },
+  {
+    "id": "geonel-gutierrez",
+    "name": "Geonel Gutiérrez",
+    "aliases": [
+      "GUTIERREZ Geonel"
+    ],
+    "reviewedAt": "2026-12-05",
+    "identitySources": [
+      {
+        "url": "https://pelotacubanausa.com/la-profesional-cubanos-nicaragua/",
+        "fact": "Identidad y equipo de la nómina 2026–2027; alias cotejado con planillas APBN."
+      }
+    ]
+  },
+  {
+    "id": "frank-herrera",
+    "name": "Frank Herrera",
+    "aliases": [
+      "HERRERA Frank"
+    ],
+    "reviewedAt": "2026-12-05",
+    "identitySources": [
+      {
+        "url": "https://pelotacubanausa.com/la-profesional-cubanos-nicaragua/",
+        "fact": "Identidad y equipo de la nómina 2026–2027; alias cotejado con planillas APBN."
+      }
+    ]
+  },
+  {
+    "id": "frank-abel-alvarez",
+    "name": "Frank Abel Álvarez",
+    "aliases": [
+      "ALVAREZ Frank"
+    ],
+    "reviewedAt": "2026-12-05",
+    "identitySources": [
+      {
+        "url": "https://pelotacubanausa.com/la-profesional-cubanos-nicaragua/",
+        "fact": "Identidad y equipo de la nómina 2026–2027; alias cotejado con planillas APBN."
+      }
+    ]
+  },
+  {
+    "id": "randy-cueto",
+    "name": "Randy Cueto",
+    "aliases": [
+      "CUETO Randy"
+    ],
+    "reviewedAt": "2026-12-05",
+    "identitySources": [
+      {
+        "url": "https://pelotacubanausa.com/la-profesional-cubanos-nicaragua/",
+        "fact": "Identidad y equipo de la nómina 2026–2027; alias cotejado con planillas APBN."
       }
     ]
   }
