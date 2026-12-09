@@ -37,12 +37,23 @@
     "id": "raico-santos",
     "name": "Raico Santos",
     "aliases": [
-      "SANTOS ALMEIDA Raico"
+      "SANTOS ALMEIDA Raico",
+      "SANTOS Raico"
     ],
     "reviewedAt": "2026-10-09",
     "identitySources": [
       {
         "source": "owner-supplied Cuban cohort, 2026-10-09"
+      }
+    ],
+    "announcements": [
+      {
+        "season": "2026-2027",
+        "team": "BOE",
+        "status": "announced",
+        "reviewedAt": "2026-12-09",
+        "source": "owner-confirmed",
+        "note": "Próxima incorporación al Bóer confirmada por el editor. Debut pendiente de registro oficial."
       }
     ]
   },
@@ -660,7 +671,8 @@
     "id": "yoanner-negrin",
     "name": "Yoanner Negrín",
     "aliases": [
-      "NEGRIN PEREZ Yoanner"
+      "NEGRIN PEREZ Yoanner",
+      "NEGRIN Yoanner"
     ],
     "reviewedAt": "2026-10-09",
     "identitySources": [
@@ -882,6 +894,37 @@
       {
         "url": "https://pelotacubanausa.com/la-profesional-cubanos-nicaragua/",
         "fact": "Identidad y equipo de la nómina 2026–2027; alias cotejado con planillas APBN."
+      }
+    ]
+  },
+  {
+    "id": "jose-ignacio-bermudez",
+    "name": "José Ignacio Bermúdez",
+    "aliases": [
+      "BERMUDEZ Jose I.",
+      "BERMUDEZ Jose Ignacio",
+      "BERMUDEZ GARCIA Jose Ignacio"
+    ],
+    "reviewedAt": "2026-12-09",
+    "identitySources": [
+      {
+        "url": "https://pelotacubanausa.com/la-profesional-cubanos-nicaragua/",
+        "fact": "Lanzador cubano de los Indios del Bóer; alias cotejado con la tabla oficial APBN 2026–2027."
+      }
+    ]
+  },
+  {
+    "id": "onelki-garcia",
+    "name": "Onelki García",
+    "aliases": [
+      "GARCIA Onelki",
+      "GARCIA SPECK Onelki"
+    ],
+    "reviewedAt": "2026-12-09",
+    "identitySources": [
+      {
+        "url": "https://pelotacubanausa.com/la-profesional-cubanos-nicaragua/",
+        "fact": "Lanzador cubano de los Indios del Bóer; alias cotejado con la tabla oficial APBN 2026–2027."
       }
     ]
   }

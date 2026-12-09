@@ -6,6 +6,8 @@ on:
       - 'update.py'
       - 'daily.py'
       - 'registry.json'
+      - 'compile.py'
+      - 'test_schedule.py'
   schedule:
     - cron: '17 1,7,13,19 * * *'
   workflow_dispatch:
@@ -25,6 +27,8 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright==1.55.0
       - run: python -m playwright install --with-deps chromium
+      - name: Validar adaptadores
+        run: python -m unittest test_schedule.py test_daily.py
       - name: Consultar y validar APBN
         run: python update.py
       - name: Consultar jornadas y boxscores

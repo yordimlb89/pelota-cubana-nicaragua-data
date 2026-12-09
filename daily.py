@@ -3,7 +3,7 @@ import json,re,unicodedata
 from datetime import datetime,timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from html.parser import HTMLParser
 ROOT=Path(__file__).parent
 BASE='https://www.laprofesionalapbn.com.ni/es/events/xxii-campeonato-claro-de-beisbol-nicaragueense-2026-2027/schedule-and-results'
 def norm(s):return ' '.join(''.join(c for c in unicodedata.normalize('NFD',s) if not unicodedata.combining(c)).upper().replace(',','').split())
@@ -55,7 +55,28 @@ def parse_panels(panels,game,players):
   own=totals[i]['batting'];opponent=totals[1-i]['pitching']
   if own['R']!=[game['awayScore'],game['homeScore']][i] or own['R']!=opponent['R'] or own['H']!=opponent['H']:raise ValueError('Score/boxscore mismatch')
  return list(appearances.values())
+def schedule_games(html,season,stamp,today):
+ class Payload(HTMLParser):
+  games=None
+  def handle_starttag(self,tag,attrs):
+   for key,value in attrs:
+    if key=='data-page':self.games=json.loads(value).get('props',{}).get('games')
+ parser=Payload();parser.feed(html)
+ if not isinstance(parser.games,list) or not parser.games:raise ValueError('Missing official calendar payload')
+ result=[];seen=set()
+ for raw in parser.games:
+  day=str(raw.get('start_date') or raw.get('start',''))[:10]
+  datetime.strptime(day,'%Y-%m-%d')
+  if day<'2026-12-03' or day>today.isoformat():continue
+  id=str(raw['id'])
+  if id in seen:raise ValueError('Duplicate calendar game '+id)
+  seen.add(id)
+  final=bool(re.fullmatch(r'F(?:/\d+)?',str(raw.get('gamestatustext','')).strip()))
+  result.append(dict(id=id,date=day,season=season,away=raw['awayioc'],home=raw['homeioc'],awayScore=int(raw['awayruns']) if final else None,homeScore=int(raw['homeruns']) if final else None,status='final' if final else 'scheduled',sourceStatus='pending',url=BASE+'/box-score/'+id,verifiedAt=stamp,boxValid=False,appearances=[]))
+ return result
+
 def run():
+ from playwright.sync_api import sync_playwright
  path=ROOT/'daily.json';data=json.loads(path.read_text());players=json.loads((ROOT/'registry.json').read_text());games={g['id']:g for g in data['games']};errors=[];success=[]
  now=datetime.now(ZoneInfo('America/Managua'));stamp=now.isoformat();today=now.date()
  with sync_playwright() as p:
@@ -63,33 +84,13 @@ def run():
   try:
    response=page.goto(BASE,wait_until='domcontentloaded',timeout=60000)
    if not response or response.status>=400:raise ValueError('APBN HTTP '+str(response.status if response else None))
-   page.get_by_role('spinbutton').first.wait_for(timeout=30000)
-   # Calendar date buttons are observed controls; each actual link supplies the game identity.
-   for offset in range(6,-1,-1):
-    day=today-timedelta(days=offset)
-    if day.isoformat()<'2026-12-03':continue
-    page.get_by_role('spinbutton').first.click()
-    button=page.get_by_role('button',name=f'{day.strftime("%B")} {day.day}, {day.year}',exact=True)
-    if button.count()==0:
-     # Last seven days can cross one month boundary; use the visible calendar controls.
-     page.get_by_role('button',name='›' if day.month==today.month else '‹',exact=True).click()
-    if button.count()!=1:raise ValueError('Calendar date unavailable '+day.isoformat())
-    if not button.is_enabled():
-     page.get_by_role('spinbutton').first.press('Escape');continue
-    button.click();page.wait_for_timeout(300)
-    links=page.locator('a[href*="/box-score/"]').evaluate_all('(links)=>links.map(a=>({url:a.href,text:a.innerText}))')
-    grouped={}
-    for l in links:grouped.setdefault(l['url'],[]).append(l['text'])
-    for url,texts in grouped.items():
-     text='\n'.join(texts);match=re.search(r'VISITOR\s+([A-Z]{3}).*?(\d+)\s*:\s*(\d+)\s+HOME\s+([A-Z]{3})',text,re.S)
-     if not match:raise ValueError('Unrecognized schedule card')
-     # Refuse to assign stale card results to another date.
-     if f'{day.month}/{day.day}/{day.year},' not in text:raise ValueError('Schedule date did not change')
-     id=url.rsplit('/',1)[-1];old=games.get(id);final='Final' in texts
-     if old and old.get('boxValid') and not final:continue
-     games[id]={'id':id,'date':day.isoformat(),'season':data['season'],'away':match[1],'home':match[4],'awayScore':int(match[2]) if final else None,'homeScore':int(match[3]) if final else None,'status':'final' if final else 'scheduled','sourceStatus':'pending','url':url,'verifiedAt':stamp,'boxValid':False,'appearances':[],'previous':old}
+   # Read the official server-rendered calendar rather than brittle date controls.
+   for g in schedule_games(page.content(),data['season'],stamp,today):
+    old=games.get(g['id'])
+    if old and old.get('boxValid') and g['status']!='final':continue
+    g['previous']=old;games[g['id']]=g
    for id,g in list(games.items()):
-    if g['status']!='final' or (g.get('boxValid') and g['date']<(today-timedelta(days=6)).isoformat()):continue
+    if g['status']!='final':continue
     prior=g.pop('previous',None) or (g.copy() if g.get('boxValid') else None)
     try:
      response=page.goto(g['url'],wait_until='domcontentloaded',timeout=60000)
@@ -108,3 +109,4 @@ def run():
  data.update(games=list(games.values()),reviewedAt=stamp,updateStatus={'lastAttemptAt':stamp,'lastSuccessAt':stamp if success else data['updateStatus'].get('lastSuccessAt'),'partial':bool(errors),'message':'Consulta APBN incompleta; se conservan las planillas verificadas. '+('; '.join(errors)[:240]) if errors else 'Planillas consultadas y validadas automáticamente.','errors':errors,'verifiedGames':success})
  path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n');print(json.dumps(data['updateStatus'],ensure_ascii=False));return bool(errors)
 if __name__=='__main__':raise SystemExit(run())
+
