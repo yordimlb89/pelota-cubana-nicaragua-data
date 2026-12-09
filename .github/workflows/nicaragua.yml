@@ -22,6 +22,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -43,6 +46,7 @@ jobs:
           if [ -f schedule-source.html ]; then git add schedule-source.html; fi
           if ! git diff --cached --quiet; then
             git commit -m 'Actualizar estadísticas APBN y estado de consulta'
+            git pull --rebase origin main
             git push
           fi
 
