@@ -38,7 +38,7 @@ def parse_team(body,tid):
   if not m:continue
   pid=m[1]
   if not (d.get('birth_city','').endswith(', CU') or pid in OVERRIDES):continue
-  if not re.fullmatch(r'2026-\d\d-\d\d',d.get('dateLast','')):continue
+  if not re.fullmatch(r'202[67]-\d\d-\d\d',d.get('dateLast','')):continue
   people[pid]={'id':pid,'name':OVERRIDES.get(pid,d['player']),'aliases':[],'lastGame':d['dateLast'],'birthplace':d.get('birth_city') or 'La Habana, Cuba (biografía verificada)'}
  records={}
  for kind,key in [('batting','team_batting'),('pitching','team_pitching')]:
