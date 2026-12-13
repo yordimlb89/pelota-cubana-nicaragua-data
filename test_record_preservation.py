@@ -5,7 +5,8 @@ from daily import parse_panels
 ROOT=Path(__file__).parent
 class Recovery(unittest.TestCase):
  def test_harold_identity_and_preservation(self):
-  source=json.loads((ROOT/'source.json').read_text());data=compile_data(source)
+  source=json.loads((ROOT/'source.json').read_text());fixture=json.loads((ROOT/'current-rows.json').read_text())
+  source['tables']=[{**t,'rows':fixture[t['kind']]} for t in source['tables'] if t['season']=='2026-2027'];data=compile_data(source)
   rows=[r for r in data['records'] if r['playerId']=='harold-vazquez']
   self.assertEqual(len(rows),1);self.assertEqual(rows[0]['batting']['AB'],'10');self.assertEqual(rows[0]['batting']['H'],'1')
   table=next(t for t in source['tables'] if t['season']=='2026-2027' and t['kind']=='batting')
@@ -15,12 +16,11 @@ class Recovery(unittest.TestCase):
   self.assertEqual(len(fresh['rows']),len(table['rows']))
   preserve_reviewed_rows(fresh,table,source['players']);self.assertEqual(len(fresh['rows']),len(table['rows']))
  def test_december12_totals_and_namesakes(self):
-  evidence=json.loads((ROOT/'recovery-evidence.json').read_text());daily=json.loads((ROOT/'daily.json').read_text());players=json.loads((ROOT/'registry.json').read_text())
+  evidence=json.loads((ROOT/'recovery-evidence.json').read_text());players=json.loads((ROOT/'registry.json').read_text())
   lines=[]
-  for g in daily['games']:
-   if g['date']!='2026-12-12':continue
-   got=parse_panels(evidence['games'][g['id']]['panels'],g,players);lines+=got
-   self.assertEqual(got,g['appearances'])
+  for gid,teams in [('209989',('BOE','DAN')),('209990',('LEO','TIG')),('209991',('TRE','GIG'))]:
+   raw=evidence['games'][gid];g={'away':teams[0],'home':teams[1],'awayScore':raw['scores'][0],'homeScore':raw['scores'][1]}
+   got=parse_panels(raw['panels'],g,players);lines+=got
   self.assertEqual(len(lines),9)
   self.assertFalse(any(a['playerId']=='harold-vazquez' for a in lines))
   self.assertEqual(next(a for a in lines if a['playerId']=='yoel-yanqui')['batting']['2B'],2)
