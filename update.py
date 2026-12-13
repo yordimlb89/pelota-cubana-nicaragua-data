@@ -3,7 +3,7 @@ import copy,json,re,sys
 from datetime import datetime,timezone
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from compile import compile_data,norm,KINDS
+from compile import compile_data,norm,KINDS,preserve_reviewed_rows
 ROOT=Path(__file__).parent
 STAMP=datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
 def snapshot(page):
@@ -42,10 +42,11 @@ def run():
     for table in fresh:
      prior=next((t for t in old if t['kind']==table['kind']),None)
      if prior and len(table['rows'])<len(prior['rows'])*.8:raise ValueError('Unexpected loss of source rows')
+     preserve_reviewed_rows(table,prior,source['players'])
     trial=copy.deepcopy(source);trial['tables']=[t for t in source['tables'] if t['season']!=season['season']]+fresh
     compile_data(trial) # All mathematical/identity checks before replacing an edition.
     source=trial;verified.append(season['season'])
-    target=next(s for s in source['seasons'] if s['season']==season['season']);target['checkedAt']=STAMP;target['status']='available'
+    target=next(s for s in source['seasons'] if s['season']==season['season']);target['checkedAt']=STAMP;target['status']='available';target.pop('throughDate',None);target.pop('reviewScope',None)
    except Exception as e:errors.append({'season':season['season'],'message':str(e)[:400]})
   # Preserve the official schedule document for the daily-boxscore adapter.
   try:
@@ -62,3 +63,4 @@ def run():
  print(json.dumps(source['updateStatus'],ensure_ascii=False))
  return 1 if errors else 0
 if __name__=='__main__':sys.exit(run())
+

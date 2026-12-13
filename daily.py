@@ -43,7 +43,7 @@ def parse_panels(panels,game,players):
      decision=re.search(r'\(([WLS])\)',row[1]);line['decision']=decision[1] if decision else ''
     elif stats['H']>stats['AB']:raise ValueError('Hits exceed at bats')
     if kind=='batting':
-     for metric in ['2B','3B','HR','SB']:
+     for metric in ['2B','3B','HR','SB','CS','HBP','SF','SH']:
       stats[metric]=0
       for entry in panel['text'].splitlines():
        if re.match(r'^'+re.escape(metric)+r'\s*:',entry.strip()):
@@ -109,4 +109,5 @@ def run():
  data.update(games=list(games.values()),reviewedAt=stamp,updateStatus={'lastAttemptAt':stamp,'lastSuccessAt':stamp if success else data['updateStatus'].get('lastSuccessAt'),'partial':bool(errors),'message':'Consulta APBN incompleta; se conservan las planillas verificadas. '+('; '.join(errors)[:240]) if errors else 'Planillas consultadas y validadas automáticamente.','errors':errors,'verifiedGames':success})
  path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n');print(json.dumps(data['updateStatus'],ensure_ascii=False));return bool(errors)
 if __name__=='__main__':raise SystemExit(run())
+
 

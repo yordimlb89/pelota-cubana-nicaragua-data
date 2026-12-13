@@ -5,6 +5,18 @@ from pathlib import Path
 ROOT=Path(__file__).parent
 KINDS=('batting','pitching','fielding')
 def norm(s):return ' '.join(''.join(c for c in unicodedata.normalize('NFD',s) if not unicodedata.combining(c)).lower().split())
+def preserve_reviewed_rows(fresh,prior,players):
+ """A release or a roster-only table must not erase recorded appearances."""
+ aliases={norm(a) for p in players for a in [p['name'],*p['aliases']]}
+ keys={(norm(r[0]),r[1]) for r in fresh['rows']}
+ retained=[]
+ for row in (prior or {}).get('rows',[]):
+  key=(norm(row[0]),row[1])
+  if key not in keys and key[0] in aliases:
+   fresh['rows'].append(copy.deepcopy(row));keys.add(key)
+   retained.append({'sourceName':row[0],'team':row[1],'checkedAt':prior.get('cubanRowsCheckedAt',prior.get('checkedAt'))})
+ if retained:fresh['retainedPriorRows']=retained
+ return fresh
 def rate(n,d,places=3):
  if not d:return None
  s=str((Decimal(n)/Decimal(d)).quantize(Decimal(10)**-places,rounding=ROUND_HALF_UP))

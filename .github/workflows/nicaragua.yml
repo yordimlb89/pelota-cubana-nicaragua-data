@@ -31,7 +31,7 @@ jobs:
       - run: pip install playwright==1.55.0
       - run: python -m playwright install --with-deps chromium
       - name: Validar adaptadores
-        run: python -m unittest test_schedule.py test_daily.py
+        run: python -m unittest test_schedule.py test_daily.py test_record_preservation.py
       - name: Consultar y validar APBN
         run: python update.py
       - name: Consultar jornadas y boxscores
@@ -49,4 +49,5 @@ jobs:
             git pull --rebase origin main
             git push
           fi
+
 
