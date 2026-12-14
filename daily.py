@@ -1,5 +1,5 @@
 """Official APBN per-game adapter. Never derives games from cumulative differences."""
-import json,re,unicodedata
+import copy,json,re,unicodedata
 from datetime import datetime,timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -75,6 +75,30 @@ def schedule_games(html,season,stamp,today):
   result.append(dict(id=id,date=day,season=season,away=raw['awayioc'],home=raw['homeioc'],awayScore=int(raw['awayruns']) if final else None,homeScore=int(raw['homeruns']) if final else None,status='final' if final else 'scheduled',sourceStatus='pending',url=BASE+'/box-score/'+id,verifiedAt=stamp,boxValid=False,appearances=[]))
  return result
 
+def checkpoint(path,data,games,stamp,success,errors,complete=False):
+ # Snapshot without mutating pending replacements; never discard a verified box.
+ saved=[]
+ for game in games.values():
+  game=copy.deepcopy(game);prior=game.pop('previous',None)
+  if not game.get('boxValid') and prior and prior.get('boxValid'):game=prior
+  saved.append(game)
+ pending=[g['id'] for g in saved if g['status']=='final' and not g.get('boxValid')]
+ partial=bool(errors or pending or not complete)
+ payload={**data,'games':saved,'reviewedAt':stamp,'updateStatus':{
+  'lastAttemptAt':stamp,'lastSuccessAt':stamp if success else data.get('updateStatus',{}).get('lastSuccessAt'),
+  'partial':partial,'inProgress':not complete,'pendingGames':pending,
+  'message':'Consulta APBN incompleta; se conservan las planillas verificadas.' if partial else 'Planillas consultadas y validadas automáticamente.',
+  'errors':list(errors),'verifiedGames':list(success)}}
+ temp=path.with_suffix('.tmp')
+ temp.write_text(json.dumps(payload,ensure_ascii=False,separators=(',',':'))+'\n')
+ temp.replace(path)
+ return payload
+
+def priority(item):
+ game=item[1];prior=game.get('previous') or game
+ # Missing games first; newest first, then recheck previously saved boxes.
+ return (bool(prior.get('boxValid')),-int(game['date'].replace('-','')))
+
 def run():
  from playwright.sync_api import sync_playwright
  path=ROOT/'daily.json';data=json.loads(path.read_text());players=json.loads((ROOT/'registry.json').read_text());games={g['id']:g for g in data['games']};errors=[];success=[]
@@ -89,7 +113,8 @@ def run():
     old=games.get(g['id'])
     if old and old.get('boxValid') and g['status']!='final':continue
     g['previous']=old;games[g['id']]=g
-   for id,g in list(games.items()):
+   checkpoint(path,data,games,stamp,success,errors)
+   for id,g in sorted(games.items(),key=priority):
     if g['status']!='final':continue
     prior=g.pop('previous',None) or (g.copy() if g.get('boxValid') else None)
     try:
@@ -101,13 +126,11 @@ def run():
     except Exception as e:
      errors.append(f'{id}: {e}')
      if prior and prior.get('boxValid'):games[id]=prior
+    checkpoint(path,data,games,stamp,success,errors)
   except Exception as e:errors.append(str(e))
   browser.close()
- for id,g in list(games.items()):
-  prior=g.pop('previous',None)
-  if not g.get('boxValid') and prior and prior.get('boxValid'):games[id]=prior
- data.update(games=list(games.values()),reviewedAt=stamp,updateStatus={'lastAttemptAt':stamp,'lastSuccessAt':stamp if success else data['updateStatus'].get('lastSuccessAt'),'partial':bool(errors),'message':'Consulta APBN incompleta; se conservan las planillas verificadas. '+('; '.join(errors)[:240]) if errors else 'Planillas consultadas y validadas automáticamente.','errors':errors,'verifiedGames':success})
- path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n');print(json.dumps(data['updateStatus'],ensure_ascii=False));return bool(errors)
+ data=checkpoint(path,data,games,stamp,success,errors,complete=True)
+ print(json.dumps(data['updateStatus'],ensure_ascii=False));return data['updateStatus']['partial']
 if __name__=='__main__':raise SystemExit(run())
 
 

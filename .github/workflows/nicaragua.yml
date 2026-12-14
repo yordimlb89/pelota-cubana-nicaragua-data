@@ -8,8 +8,15 @@ on:
       - 'registry.json'
       - 'compile.py'
       - 'test_schedule.py'
+      - 'test_daily.py'
+      - 'test_record_preservation.py'
+      - 'test_checkpoint.py'
   schedule:
-    - cron: '17 1,7,13,19 * * *'
+    # Miami: 23:30, 01:00, 02:30, 04:00 ... every 90 minutes.
+    - cron: '30 2,5,8,11,14,17,20,23 * * *'
+      timezone: America/New_York
+    - cron: '0 1,4,7,10,13,16,19,22 * * *'
+      timezone: America/New_York
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,7 +26,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,12 +38,16 @@ jobs:
       - run: pip install playwright==1.55.0
       - run: python -m playwright install --with-deps chromium
       - name: Validar adaptadores
-        run: python -m unittest test_schedule.py test_daily.py test_record_preservation.py
-      - name: Consultar y validar APBN
-        run: python update.py
+        id: validate
+        run: python -m unittest test_schedule.py test_daily.py test_record_preservation.py test_checkpoint.py
       - name: Consultar jornadas y boxscores
-        if: always()
+        if: always() && steps.validate.outcome == 'success'
+        timeout-minutes: 15
         run: python daily.py
+      - name: Consultar y validar APBN
+        if: always() && steps.validate.outcome == 'success'
+        timeout-minutes: 8
+        run: python update.py
       - name: Guardar datos y estado, incluso si la fuente falla
         if: always()
         run: |
@@ -51,3 +62,14 @@ jobs:
           fi
 
 
+      - name: Respaldo de progreso de esta ejecución
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nicaragua-progress-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            daily.json
+            data.json
+            source.json
+            status.json
+          retention-days: 14
