@@ -1,5 +1,5 @@
 """Official APBN per-game adapter. Never derives games from cumulative differences."""
-import copy,json,re,unicodedata
+import os,copy,json,re,unicodedata
 from datetime import datetime,timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -75,6 +75,23 @@ def schedule_games(html,season,stamp,today):
   result.append(dict(id=id,date=day,season=season,away=raw['awayioc'],home=raw['homeioc'],awayScore=int(raw['awayruns']) if final else None,homeScore=int(raw['homeruns']) if final else None,status='final' if final else 'scheduled',sourceStatus='pending',url=BASE+'/box-score/'+id,verifiedAt=stamp,boxValid=False,appearances=[]))
  return result
 
+def night(now):
+ local=now.astimezone(ZoneInfo('America/New_York'))
+ return (local.date()-timedelta(days=int((local.hour,local.minute)<(23,30)))).isoformat()
+
+def missing(games,through):
+ return [g['id'] for g in games if g['date']<=through and not (g['status']=='final' and g.get('boxValid'))]
+
+def plan(data,now,scheduled):
+ local=now.astimezone(ZoneInfo('America/New_York'))
+ target=night(now)
+ # A failed calendar fetch cannot certify a complete night.
+ due=(not scheduled or data.get('calendarThrough','')<target or
+      bool(missing(data['games'],target)) or not any(g['date']==target for g in data['games']))
+ # Keep the existing 90-minute cadence for cumulative season tables.
+ tables=not scheduled or (local.hour*60+local.minute)//30%3==2
+ return target,due,tables
+
 def checkpoint(path,data,games,stamp,success,errors,complete=False):
  # Snapshot without mutating pending replacements; never discard a verified box.
  saved=[]
@@ -82,7 +99,7 @@ def checkpoint(path,data,games,stamp,success,errors,complete=False):
   game=copy.deepcopy(game);prior=game.pop('previous',None)
   if not game.get('boxValid') and prior and prior.get('boxValid'):game=prior
   saved.append(game)
- pending=[g['id'] for g in saved if g['status']=='final' and not g.get('boxValid')]
+ pending=missing(saved,data.get('retryThrough','9999-12-31'))
  partial=bool(errors or pending or not complete)
  payload={**data,'games':saved,'reviewedAt':stamp,'updateStatus':{
   'lastAttemptAt':stamp,'lastSuccessAt':stamp if success else data.get('updateStatus',{}).get('lastSuccessAt'),
@@ -103,19 +120,30 @@ def run():
  from playwright.sync_api import sync_playwright
  path=ROOT/'daily.json';data=json.loads(path.read_text());players=json.loads((ROOT/'registry.json').read_text());games={g['id']:g for g in data['games']};errors=[];success=[]
  now=datetime.now(ZoneInfo('America/Managua'));stamp=now.isoformat();today=now.date()
+ target=os.environ.get('NICA_TARGET') or today.isoformat()
+ data['retryThrough']=target
+ first=data.get('calendarThrough','')<target
  with sync_playwright() as p:
   browser=p.chromium.launch();page=browser.new_page(timezone_id='America/Managua',locale='en-US')
   try:
    response=page.goto(BASE,wait_until='domcontentloaded',timeout=60000)
    if not response or response.status>=400:raise ValueError('APBN HTTP '+str(response.status if response else None))
    # Read the official server-rendered calendar rather than brittle date controls.
-   for g in schedule_games(page.content(),data['season'],stamp,today):
+   calendar=schedule_games(page.content(),data['season'],stamp,today)
+   if not calendar or not any(g['date']==target for g in calendar) and any(g['date']==target for g in games.values()):raise ValueError('Empty APBN calendar')
+   for g in calendar:
+    if g['date']>target:continue
     old=games.get(g['id'])
-    if old and old.get('boxValid') and g['status']!='final':continue
+    if old and old.get('boxValid') and (g['status']!='final' or
+       (os.environ.get('NICA_TARGET') and not (first and old.get('sourceStatus')=='unofficial'))):continue
+    if old and old['status']=='final' and g['status']!='final':continue
     g['previous']=old;games[g['id']]=g
+   if os.environ.get('NICA_TARGET'):data['calendarThrough']=target
+  except Exception as e:errors.append(str(e))
+  try:
    checkpoint(path,data,games,stamp,success,errors)
    for id,g in sorted(games.items(),key=priority):
-    if g['status']!='final':continue
+    if g['date']>target or g['status']!='final' or g.get('boxValid'):continue
     prior=g.pop('previous',None) or (g.copy() if g.get('boxValid') else None)
     try:
      response=page.goto(g['url'],wait_until='domcontentloaded',timeout=60000)
@@ -131,6 +159,12 @@ def run():
   browser.close()
  data=checkpoint(path,data,games,stamp,success,errors,complete=True)
  print(json.dumps(data['updateStatus'],ensure_ascii=False));return data['updateStatus']['partial']
-if __name__=='__main__':raise SystemExit(run())
+if __name__=='__main__':
+ if os.environ.get('NICA_PLAN'):
+  target,due,tables=plan(json.loads((ROOT/'daily.json').read_text()),datetime.now(ZoneInfo('America/New_York')),os.environ.get('GITHUB_EVENT_NAME')=='schedule')
+  print('target='+target)
+  print('daily='+str(due).lower())
+  print('tables='+str(tables).lower())
+ else:raise SystemExit(run())
 
 
