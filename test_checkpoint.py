@@ -44,4 +44,16 @@ class RetryTests(unittest.TestCase):
   self.assertTrue(plan(data,t,True)[1])
   self.assertTrue(plan(data,now('2026-12-17T23:30-05:00'),True)[1])
 
+ def test_evening_and_recovery(self):
+  from daily import plan
+  from datetime import datetime
+  day='2026-12-18'
+  now=datetime.fromisoformat(day+'T22:00-05:00')
+  data={'calendarThrough':day,'games':[dict(id='1',date=day,status='final',boxValid=True)]}
+  self.assertEqual(plan(data,now,True)[:2],(day,False))
+  data['updateStatus']={'partial':True,'errors':['APBN HTTP 403']}
+  self.assertEqual(plan(data,now,True),(day,True,True))
+  data['games'].append(dict(id='2',date=day,status='scheduled',boxValid=False))
+  self.assertEqual(plan(data,datetime.fromisoformat('2026-12-19T02:00-05:00'),True),(day,True,True))
+
 if __name__=='__main__':unittest.main()
