@@ -86,10 +86,10 @@ def plan(data,now,scheduled):
  local=now.astimezone(ZoneInfo('America/New_York'))
  target=local.date().isoformat() if local.hour>=18 else night(now)
  # A failed calendar fetch cannot certify a complete night.
- due=(not scheduled or data.get('calendarThrough','')<target or
+ due=(not scheduled or data.get('updateStatus',{}).get('partial',False) or data.get('calendarThrough','')<target or
       bool(missing(data['games'],target)) or not any(g['date']==target for g in data['games']))
- # Keep the existing 90-minute cadence for cumulative season tables.
- tables=due or not scheduled or (local.hour*60+local.minute)//30%3==2
+ # Sync both feeds together on pending nights and retry failed tables.
+ tables=due or (ROOT/'status.json').exists() and json.loads((ROOT/'status.json').read_text()).get('partial',False) or (local.hour*60+local.minute)//30%3==2
  return target,due,tables
 
 def checkpoint(path,data,games,stamp,success,errors,complete=False):
@@ -122,7 +122,7 @@ def run():
  now=datetime.now(ZoneInfo('America/Managua'));stamp=now.isoformat();today=now.date()
  target=os.environ.get('NICA_TARGET') or today.isoformat()
  data['retryThrough']=target
- first=data.get('calendarThrough','')<target
+ first=data.get('calendarThrough','')<target or data.get('updateStatus',{}).get('partial',False)
  with sync_playwright() as p:
   browser=p.chromium.launch();page=browser.new_page(timezone_id='America/Managua',locale='en-US')
   try:
@@ -135,7 +135,7 @@ def run():
     if g['date']>target:continue
     old=games.get(g['id'])
     if old and old.get('boxValid') and (g['status']!='final' or
-       (os.environ.get('NICA_TARGET') and not (first and old.get('sourceStatus')=='unofficial'))):continue
+       (os.environ.get('NICA_TARGET') and not ((first and old.get('sourceStatus')=='unofficial') or (old['awayScore'],old['homeScore'])!=(g['awayScore'],g['homeScore'])))):continue
     if old and old['status']=='final' and g['status']!='final':continue
     g['previous']=old;games[g['id']]=g
    data['calendarThrough']=target
