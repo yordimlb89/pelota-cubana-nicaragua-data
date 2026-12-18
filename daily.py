@@ -84,12 +84,12 @@ def missing(games,through):
 
 def plan(data,now,scheduled):
  local=now.astimezone(ZoneInfo('America/New_York'))
- target=night(now)
+ target=local.date().isoformat() if local.hour>=18 else night(now)
  # A failed calendar fetch cannot certify a complete night.
  due=(not scheduled or data.get('calendarThrough','')<target or
       bool(missing(data['games'],target)) or not any(g['date']==target for g in data['games']))
  # Keep the existing 90-minute cadence for cumulative season tables.
- tables=not scheduled or (local.hour*60+local.minute)//30%3==2
+ tables=due or not scheduled or (local.hour*60+local.minute)//30%3==2
  return target,due,tables
 
 def checkpoint(path,data,games,stamp,success,errors,complete=False):
@@ -138,7 +138,7 @@ def run():
        (os.environ.get('NICA_TARGET') and not (first and old.get('sourceStatus')=='unofficial'))):continue
     if old and old['status']=='final' and g['status']!='final':continue
     g['previous']=old;games[g['id']]=g
-   if os.environ.get('NICA_TARGET'):data['calendarThrough']=target
+   data['calendarThrough']=target
   except Exception as e:errors.append(str(e))
   try:
    checkpoint(path,data,games,stamp,success,errors)
