@@ -12,7 +12,7 @@ on:
       - 'test_record_preservation.py'
       - 'test_checkpoint.py'
   schedule:
-    # 23:30 Miami, then every half hour while any box is missing.
+    # 23:00 Miami, then every half hour while any box is missing.
     - cron: '0,30 * * * *'
       timezone: America/New_York
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Revisar pendientes desde las 23:30 de Miami
+      - name: Revisar pendientes desde las 23:00 de Miami
         id: plan
         run: NICA_PLAN=1 python daily.py >> "$GITHUB_OUTPUT"
       - if: steps.plan.outputs.daily == 'true' || steps.plan.outputs.tables == 'true'
@@ -46,7 +46,7 @@ jobs:
       - name: Consultar jornadas y boxscores
         if: success() && steps.plan.outputs.daily == 'true'
         env:
-          NICA_TARGET: ${{ github.event_name == 'schedule' && steps.plan.outputs.target || '' }}
+          NICA_TARGET: ${{ github.event_name != 'workflow_dispatch' && steps.plan.outputs.target || '' }}
         timeout-minutes: 15
         run: python daily.py
       - name: Consultar y validar APBN

@@ -77,20 +77,56 @@ def schedule_games(html,season,stamp,today):
 
 def night(now):
  local=now.astimezone(ZoneInfo('America/New_York'))
- return (local.date()-timedelta(days=int((local.hour,local.minute)<(23,30)))).isoformat()
+ return (local.date()-timedelta(days=int((local.hour,local.minute)<(23,0)))).isoformat()
 
 def missing(games,through):
  return [g['id'] for g in games if g['date']<=through and not (g['status']=='final' and g.get('boxValid'))]
 
-def plan(data,now,scheduled):
- local=now.astimezone(ZoneInfo('America/New_York'))
- target=local.date().isoformat() if local.hour>=18 else night(now)
- # A failed calendar fetch cannot certify a complete night.
- due=(not scheduled or data.get('updateStatus',{}).get('partial',False) or data.get('calendarThrough','')<target or
-      bool(missing(data['games'],target)) or not any(g['date']==target for g in data['games']))
- # Sync both feeds together on pending nights and retry failed tables.
- tables=due or (ROOT/'status.json').exists() and json.loads((ROOT/'status.json').read_text()).get('partial',False) or (local.hour*60+local.minute)//30%3==2
- return target,due,tables
+def discrepancies(data,archive):
+ totals={}
+ for g in data['games']:
+  if not g.get('boxValid'):continue
+  for a in g['appearances']:
+   for k in ('batting','pitching'):
+    if k not in a:continue
+    line=totals.setdefault((a['playerId'],a['team'],k),{})
+    def add(field,v):line[field]=line.get(field,0)+v
+    add('G' if k=='batting' else 'APP',1)
+    for field,v in a[k].items():
+     if field=='IP':
+      ip,_,outs=str(v).partition('.')
+      add('outs',int(ip)*3+int(outs or 0))
+     else:add(field,int(v))
+    if k=='pitching':
+     for field in ('W','L','SV'):add(field,int(a.get('decision')==field[0]))
+ records={(r['playerId'],r['team'],k):r for r in archive['records'] if r['season']==data['season'] and r['phase']=='all-rounds' for k in ('batting','pitching') if k in r}
+ issues=[]
+ for key in sorted(totals.keys()|records.keys()):
+  if key not in totals or key not in records:
+   issues.append('/'.join(key)+' missing');continue
+  r=records[key]
+  for field,n in totals[key].items():
+   actual=r.get('pitchingOuts') if field=='outs' else r[key[2]].get(field)
+   if str(actual)!=str(n):issues.append(f"{key[0]} {field}: {actual} vs {n}")
+ return issues
+
+def plan(data,now,scheduled,calendar=None,archive=None):
+ cutoff=night(now)
+ if not scheduled:return cutoff,True,True
+ if calendar is None:
+  calendar=schedule_games((ROOT/'schedule-source.html').read_text(),data['season'],'',datetime.fromisoformat(cutoff).date())
+ dates={g['date'] for g in calendar+data['games'] if g['date']<=cutoff}
+ if not dates:return cutoff,False,False
+ target=max(dates)
+ if archive is None:archive=json.loads((ROOT/'data.json').read_text())
+ saved={g['id'] for g in data['games'] if g.get('boxValid')}
+ due=(data.get('calendarThrough','')<target or
+      any(g['date']<=target and g['id'] not in saved for g in calendar) or
+      bool(missing(data['games'],target)) or
+      data.get('updateStatus',{}).get('partial',False) or
+      archive.get('updateStatus',{}).get('partial',False) or
+      bool(discrepancies(data,archive)))
+ return target,due,due
 
 def checkpoint(path,data,games,stamp,success,errors,complete=False):
  # Snapshot without mutating pending replacements; never discard a verified box.
@@ -122,7 +158,7 @@ def run():
  now=datetime.now(ZoneInfo('America/Managua'));stamp=now.isoformat();today=now.date()
  target=os.environ.get('NICA_TARGET') or today.isoformat()
  data['retryThrough']=target
- first=data.get('calendarThrough','')<target or data.get('updateStatus',{}).get('partial',False)
+ first=data.get('calendarThrough','')<target or data.get('updateStatus',{}).get('partial',False) or bool(discrepancies(data,json.loads((ROOT/'data.json').read_text())))
  with sync_playwright() as p:
   browser=p.chromium.launch();page=browser.new_page(timezone_id='America/Managua',locale='en-US')
   try:
@@ -161,7 +197,7 @@ def run():
  print(json.dumps(data['updateStatus'],ensure_ascii=False));return data['updateStatus']['partial']
 if __name__=='__main__':
  if os.environ.get('NICA_PLAN'):
-  target,due,tables=plan(json.loads((ROOT/'daily.json').read_text()),datetime.now(ZoneInfo('America/New_York')),os.environ.get('GITHUB_EVENT_NAME')=='schedule')
+  target,due,tables=plan(json.loads((ROOT/'daily.json').read_text()),datetime.now(ZoneInfo('America/New_York')),os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch')
   print('target='+target)
   print('daily='+str(due).lower())
   print('tables='+str(tables).lower())

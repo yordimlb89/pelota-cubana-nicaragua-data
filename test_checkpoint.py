@@ -25,35 +25,36 @@ class CheckpointTests(unittest.TestCase):
 class RetryTests(unittest.TestCase):
  def test_night(self):
   from datetime import datetime
-  from daily import night,plan,missing
-  now=lambda s:datetime.fromisoformat(s)
-  day='2026-12-16'
-  self.assertEqual(night(now('2026-12-16T23:29-05:00')),'2026-12-15')
-  self.assertEqual(night(now('2026-07-17T03:30+00:00')),'2026-07-16')
-  data={'calendarThrough':day,'games':[dict(id=str(i),date=day,status='final',boxValid=True) for i in range(3)]}
-  for t in ['2026-12-16T23:30-05:00','2026-12-17T00:00-05:00','2026-12-17T15:30-05:00']:
-   self.assertEqual(plan(data,now(t),True)[:2],(day,False))
-  self.assertTrue(plan(data,now('2026-12-17T23:30-05:00'),True)[1])
-  t=now('2026-12-17T00:30-05:00')
-  self.assertTrue(plan(dict(data,calendarThrough='2026-12-15'),t,True)[1])
-  self.assertTrue(plan(dict(data,games=[]),t,True)[1])
-  data['games'][2].update(status='scheduled',boxValid=False)
-  self.assertEqual(missing(data['games'],day),['2'])
-  self.assertTrue(plan(data,t,True)[1])
-  data['games'][2].update(status='final')
-  self.assertTrue(plan(data,t,True)[1])
-  self.assertTrue(plan(data,now('2026-12-17T23:30-05:00'),True)[1])
-
- def test_evening_and_recovery(self):
-  from daily import plan
-  from datetime import datetime
+  from daily import night,plan,missing,discrepancies
+  now=datetime.fromisoformat
   day='2026-12-18'
-  now=datetime.fromisoformat(day+'T22:00-05:00')
-  data={'calendarThrough':day,'games':[dict(id='1',date=day,status='final',boxValid=True)]}
-  self.assertEqual(plan(data,now,True)[:2],(day,False))
-  data['updateStatus']={'partial':True,'errors':['APBN HTTP 403']}
-  self.assertEqual(plan(data,now,True),(day,True,True))
-  data['games'].append(dict(id='2',date=day,status='scheduled',boxValid=False))
-  self.assertEqual(plan(data,datetime.fromisoformat('2026-12-19T02:00-05:00'),True),(day,True,True))
+  self.assertEqual(night(now('2026-12-18T22:59-05:00')),'2026-12-17')
+  self.assertEqual(night(now('2026-07-17T03:00+00:00')),'2026-07-16')
+  calendar=[dict(id=str(i),date=day,status='final',boxValid=True,appearances=[]) for i in range(3)]
+  data={'season':'2026-2027','calendarThrough':day,'games':copy.deepcopy(calendar)}
+  archive={'records':[]}
+  def check(t):return plan(data,now(t),True,calendar,archive)
+  data['games'].pop()
+  self.assertEqual(check('2026-12-18T22:30-05:00')[1:],(False,False))
+  for t in ['2026-12-18T23:00-05:00','2026-12-18T23:30-05:00','2026-12-19T00:00-05:00','2026-12-19T15:30-05:00']:
+   self.assertEqual(check(t),(day,True,True))
+  data['games'].append(calendar[-1])
+  t='2026-12-19T00:30-05:00'
+  self.assertEqual(check(t),(day,False,False))
+  data['updateStatus']={'partial':True}
+  self.assertTrue(check(t)[1])
+  data['updateStatus']['partial']=False
+  archive['updateStatus']={'partial':True}
+  self.assertTrue(check(t)[2])
+  archive['updateStatus']['partial']=False
+  data['games'][0]['appearances']=[dict(playerId='yoel-yanqui',team='BOE',batting={'HR':4})]
+  archive['records']=[dict(playerId='yoel-yanqui',season=data['season'],team='BOE',phase='all-rounds',batting={'HR':'3','G':'1'})]
+  self.assertEqual(check(t),(day,True,True))
+  archive['records'][0]['batting']['HR']='4'
+  self.assertEqual(check(t),(day,False,False))
+  self.assertEqual(check('2026-12-19T23:00-05:00'),(day,False,False))
+  data['games'][1]['boxValid']=False
+  self.assertEqual(missing(data['games'],day),['1'])
+  self.assertTrue(check(t)[1])
 
 if __name__=='__main__':unittest.main()

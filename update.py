@@ -44,7 +44,12 @@ def run():
      if prior and len(table['rows'])<len(prior['rows'])*.8:raise ValueError('Unexpected loss of source rows')
      preserve_reviewed_rows(table,prior,source['players'])
     trial=copy.deepcopy(source);trial['tables']=[t for t in source['tables'] if t['season']!=season['season']]+fresh
-    compile_data(trial) # All mathematical/identity checks before replacing an edition.
+    candidate=compile_data(trial)
+    from daily import discrepancies,missing
+    daily=json.loads((ROOT/'daily.json').read_text())
+    if season['season']==daily['season'] and not missing(daily['games'],daily.get('retryThrough','9999-12-31')):
+     issues=discrepancies(daily,candidate)
+     if issues:raise ValueError('Totales pendientes de conciliación: '+', '.join(issues[:8]))
     source=trial;verified.append(season['season'])
     target=next(s for s in source['seasons'] if s['season']==season['season']);target['checkedAt']=STAMP;target['status']='available';target.pop('throughDate',None);target.pop('reviewScope',None)
    except Exception as e:errors.append({'season':season['season'],'message':str(e)[:400]})
