@@ -197,7 +197,18 @@ def run():
  print(json.dumps(data['updateStatus'],ensure_ascii=False));return data['updateStatus']['partial']
 if __name__=='__main__':
  if os.environ.get('NICA_PLAN'):
-  target,due,tables=plan(json.loads((ROOT/'daily.json').read_text()),datetime.now(ZoneInfo('America/New_York')),os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch')
+  event=os.environ.get('GITHUB_EVENT_NAME')
+  now=datetime.now(ZoneInfo('America/New_York'))
+  # A dated editorial request can refresh a finished matinee before the nightly run.
+  # Never apply a stale request to another day's schedule.
+  request=''
+  if event=='push' and os.environ.get('GITHUB_EVENT_PATH'):
+   payload=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+   request=(payload.get('head_commit') or {}).get('message','').split(' ',1)[0]
+  if request=='[APBN-'+now.date().isoformat()+']':
+   target,due,tables=now.date().isoformat(),True,True
+  else:
+   target,due,tables=plan(json.loads((ROOT/'daily.json').read_text()),now,event!='workflow_dispatch')
   print('target='+target)
   print('daily='+str(due).lower())
   print('tables='+str(tables).lower())
