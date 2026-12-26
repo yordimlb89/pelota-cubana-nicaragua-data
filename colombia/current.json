@@ -93,8 +93,8 @@
     }
   ],
   "updateStatus": {
-    "lastAttemptAt": "2026-12-26T10:23:00.661848+00:00",
-    "lastSuccessAt": "2026-12-26T10:23:00.661848+00:00",
+    "lastAttemptAt": "2026-12-26T19:30:21.910666+00:00",
+    "lastSuccessAt": "2026-12-26T19:30:21.910666+00:00",
     "partial": false,
     "checkedTeams": [
       "Caimanes de Barranquilla",
@@ -105,5 +105,5 @@
     ],
     "errors": []
   },
-  "reviewedAt": "2026-12-26T10:23:00.661848+00:00"
+  "reviewedAt": "2026-12-26T19:30:21.910666+00:00"
 }
