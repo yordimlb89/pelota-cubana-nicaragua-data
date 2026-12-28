@@ -6,7 +6,7 @@
       "id": "urruti000hen",
       "name": "Henry Urrutia",
       "aliases": [],
-      "lastGame": "2026-12-22",
+      "lastGame": "2026-12-27",
       "birthplace": "Las Tunas, Las Tunas, CU"
     },
     {
@@ -25,16 +25,16 @@
       "team": "Caimanes de Barranquilla",
       "phase": "regular",
       "coverage": "Acumulado al último juego registrado",
-      "cutoff": "2026-12-22",
+      "cutoff": "2026-12-27",
       "sources": [
         "https://www.baseball-reference.com/register/team.cgi?id=dcf89d6f"
       ],
       "batting": {
-        "G": "17",
-        "PA": "69",
-        "AB": "62",
-        "R": "7",
-        "H": "19",
+        "G": "19",
+        "PA": "78",
+        "AB": "71",
+        "R": "8",
+        "H": "20",
         "2B": "4",
         "3B": "0",
         "HR": "0",
@@ -42,12 +42,12 @@
         "SB": "1",
         "CS": "0",
         "BB": "4",
-        "SO": "9",
-        "AVG": ".306",
-        "OBP": ".333",
-        "SLG": ".371",
-        "OPS": ".704",
-        "TB": "23",
+        "SO": "11",
+        "AVG": ".282",
+        "OBP": ".308",
+        "SLG": ".338",
+        "OPS": ".646",
+        "TB": "24",
         "GIDP": "5",
         "HBP": "0",
         "SH": "0",
@@ -93,8 +93,8 @@
     }
   ],
   "updateStatus": {
-    "lastAttemptAt": "2026-12-27T19:54:20.590218+00:00",
-    "lastSuccessAt": "2026-12-27T19:54:20.590218+00:00",
+    "lastAttemptAt": "2026-12-28T11:58:06.748393+00:00",
+    "lastSuccessAt": "2026-12-28T11:58:06.748393+00:00",
     "partial": false,
     "checkedTeams": [
       "Caimanes de Barranquilla",
@@ -105,5 +105,5 @@
     ],
     "errors": []
   },
-  "reviewedAt": "2026-12-27T19:54:20.590218+00:00"
+  "reviewedAt": "2026-12-28T11:58:06.748393+00:00"
 }
